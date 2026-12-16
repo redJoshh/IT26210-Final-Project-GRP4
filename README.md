@@ -195,3 +195,7 @@ Test-NetConnection -ComputerName devnetsandboxiosxec9k.cisco.com -Port 830
 2. Make Python 3.12 available to Jenkins. On Windows, add a global environment variable `PATH+PYTHON` = `C:\Program Files\Python312` (Manage Jenkins → System).
 3. Create a **Pipeline** job: *Pipeline script from SCM* → Git → this repository's URL → Script Path `Jenkinsfile`, and tick **GitHub hook trigger for GITScm polling**.
 4. Expose Jenkins to GitHub (e.g. `cloudflared tunnel --url http://localhost:8080`), set the Jenkins URL to the public address, and add a repository webhook to `https://<public-address>/github-webhook/` (content type `application/json`, push events).
+
+
+## Architectural Diagram
+[![Architecture diagram of redjoshh/it26210-final-project-grp4](https://gitdiagram.com/redjoshh/it26210-final-project-grp4/diagram.png)](https://gitdiagram.com/redjoshh/it26210-final-project-grp4?utm_source=readme&utm_medium=picture)
