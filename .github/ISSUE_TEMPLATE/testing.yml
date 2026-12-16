@@ -1,0 +1,76 @@
+name: Testing / QA
+description: Manual test pass, unit test suite, or QA verification task
+title: "[TEST] "
+labels: ["type: test"]
+body:
+  - type: textarea
+    id: scope
+    attributes:
+      label: What's being tested
+      description: Module, pipeline, or end-to-end flow under test
+      placeholder: e.g. Verify Change 3 invalid netmask triggers RPCError and executes automated rollback
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Test Steps
+      description: Step-by-step actions to perform
+      placeholder: |
+        1. Connect to Cisco Catalyst 9000v sandbox over port 830
+        2. Run backup_running_config()
+        3. Apply proposed changes with simulate_failure=True
+        4. Verify rollback removes Loopback101 and Loopback102
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Result
+      description: What should happen if it works correctly
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Result
+      description: What actually happened (fill in after running the test)
+      placeholder: Leave blank until the test is run
+    validations:
+      required: false
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment / Device
+      options:
+        - Cisco DevNet Catalyst 9000v Sandbox
+        - Local CSR1000v VM
+        - Offline Unit Tests (unittest/mock)
+        - GitHub Actions (Ubuntu / Python 3.12)
+        - Local Jenkins Pipeline
+        - Webex Teams Space
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - NETCONF/YANG
+        - CLI/Orchestrator
+        - Webex-API
+        - CI/CD
+        - Docs
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Pass / Fail
+      description: Set this after running the test. If Fail, open a separate Bug issue and link it here.
+      options:
+        - Not yet run
+        - Pass
+        - Fail
+    validations:
+      required: false

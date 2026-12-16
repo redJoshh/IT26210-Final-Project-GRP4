@@ -1,0 +1,60 @@
+name: Task / Chore
+description: One-off setup, admin, documentation, or maintenance task (e.g., "Set up GitHub repo", "Configure branch protection", "Draft PDF documentation")
+title: "[TASK] "
+labels: ["type: chore"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What needs to be done
+      description: Describe the task clearly enough that anyone on the team could pick it up
+      placeholder: e.g. Configure protected rulesets for main and dev branches and invite collaborators
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps / Checklist
+      description: Break it into checkable steps if it has more than one part
+      placeholder: |
+        - [ ] Step 1
+        - [ ] Step 2
+        - [ ] Step 3
+    validations:
+      required: false
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - NETCONF/YANG
+        - CLI/Orchestrator
+        - Webex-API
+        - CI/CD
+        - Docs
+        - Repo/Infrastructure
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - Must-have
+        - Should-have
+        - Could-have
+        - Docs & Infrastructure
+    validations:
+      required: true
+  - type: dropdown
+    id: sprint
+    attributes:
+      label: Sprint
+      description: Which sprint is this targeted for
+      options:
+        - Sprint 1
+        - Sprint 2
+        - Sprint 3
+        - Backlog / Unscheduled
+    validations:
+      required: true
