@@ -8,6 +8,13 @@ Exit codes:
     1  a change failed and the rollback completed without error
     2  a change failed and the rollback also failed
     3  failed before any change (env vars, connect or backup)
+
+Usage:
+    Set NETCONF_HOST, NETCONF_PORT, NETCONF_USER, NETCONF_PASS,
+    WEBEX_TOKEN and WEBEX_ROOM_ID in the environment, then run:
+
+    python src/main.py              # demo: Change 3 fails, rollback runs
+    python src/main.py --no-fault   # all 3 changes are applied
 """
 
 import argparse
