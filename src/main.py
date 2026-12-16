@@ -194,4 +194,7 @@ if __name__ == "__main__":
         level=logging.INFO,
         format="%(asctime)s %(levelname)-7s %(message)s",
     )
+    # Hide ncclient's XML dumps and paramiko's SSH chatter; keep their warnings.
+    for lib in ("ncclient", "paramiko"):
+        logging.getLogger(lib).setLevel(logging.WARNING)
     sys.exit(main())
