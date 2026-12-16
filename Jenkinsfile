@@ -45,15 +45,19 @@ pipeline {
                 script {
                     runCmd(
                         '''
+                            python3 --version
                             python3 -m venv venv
                             venv/bin/python -m pip install --upgrade pip
                             venv/bin/python -m pip install -r requirements.txt flake8
                             mkdir -p reports
                         ''',
+                        // bat only reports the last command's exit code,
+                        // so each step stops the build if it fails.
                         '''
-                            python -m venv venv
-                            venv\\Scripts\\python -m pip install --upgrade pip
-                            venv\\Scripts\\python -m pip install -r requirements.txt flake8
+                            python --version || exit /b 1
+                            python -m venv venv || exit /b 1
+                            venv\\Scripts\\python -m pip install --upgrade pip || exit /b 1
+                            venv\\Scripts\\python -m pip install -r requirements.txt flake8 || exit /b 1
                             if not exist reports mkdir reports
                         '''
                     )
