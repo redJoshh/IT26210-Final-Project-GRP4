@@ -1,0 +1,66 @@
+name: Feature
+description: New feature or user story
+title: "[FEATURE] "
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What needs to be built and why
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Checklist of what "done" looks like
+      placeholder: |
+        - [ ] Criterion 1
+        - [ ] Criterion 2
+    validations:
+      required: true
+  - type: textarea
+    id: sub-tasks
+    attributes:
+      label: Sub-tasks
+      description: What needs to be done
+      placeholder: |
+        - [ ] Task 1
+        - [ ] Task 2
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - NETCONF/YANG
+        - CLI/Orchestrator
+        - Webex-API
+        - CI/CD
+        - Docs
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - Must-have
+        - Should-have
+        - Could-have
+    validations:
+      required: true
+  - type: dropdown
+    id: sprint
+    attributes:
+      label: Sprint
+      description: Which sprint is this targeted for
+      options:
+        - Sprint 1
+        - Sprint 2
+        - Sprint 3
+        - Backlog / Unscheduled
+    validations:
+      required: false
