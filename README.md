@@ -8,7 +8,7 @@ When network configuration changes are pushed sequentially, a mid-flight failure
 1. Connects to a Cisco IOS XE device over **NETCONF (TCP Port 830)** with retry handling.
 2. Captures a timestamped XML `<running-config>` backup in `backups/`.
 3. Applies 3 sequential YANG/XML configuration changes (with a toggleable fault on Change 3 for testing and live demo).
-4. Automatically catches `RPCError` / exceptions, triggers a **rollback** to restore the pre-change state, and sends a real-time alert to **Webex Teams**.
+4. Automatically catches `RPCError` / exceptions, triggers a **rollback** that removes the interfaces the changes created (`Loopback101`, `Loopback102`), and sends a real-time alert to **Webex Teams**.
 
 ---
 
@@ -30,16 +30,17 @@ IT26210-Final-Project-GRP4/
 ├── .github/workflows/
 │   └── ci.yml                 # Automated PR unit test checks (GitHub Actions)
 ├── backups/
-│   └── .gitkeep               # Stores local XML running-config backups (ignored by Git)
+│   └── .gitkeep               # Local XML running-config backups are written here (do not commit them)
 ├── src/
 │   ├── __init__.py
 │   ├── netconf_manager.py     # NETCONF SSH connection, XML backup, 3 changes, rollback
-│   ├── webex_notifier.py      # Webex Teams REST API alerting (in progress)
-│   └── main.py                # Main CLI/pipeline orchestrator (in progress)
+│   ├── webex_notifier.py      # Webex Teams REST API alerting (Markdown messages)
+│   └── main.py                # Workflow engine: backup -> changes -> rollback -> alert
 ├── tests/
 │   ├── __init__.py
-│   └── test_rollback.py       # Unit tests for rollback & error handling
-├── Jenkinsfile                # Declarative Jenkins CI/CD pipeline
+│   ├── test_rollback.py       # Mocked unit tests for main.py (rollback & error handling)
+│   └── test_webex_notifier.py # Mocked unit tests for the Webex notifier
+├── Jenkinsfile                # Declarative Jenkins pipeline: venv, lint, tests, reporting
 ├── requirements.txt           # Python dependencies
 └── README.md
 ```
@@ -88,13 +89,13 @@ We follow a **GitFlow-lite** workflow to keep `main` stable and document our Agi
 ## Local Development Setup
 
 ### Prerequisites
-* Python 3.10+ (tested on Python 3.12 and 3.14)
+* Python 3.12 recommended (used by GitHub Actions and Jenkins; also tested locally on 3.15)
 * Git
 * Access to a Cisco IOS XE device with NETCONF enabled on port `830` (Cisco DevNet **Catalyst 9000v Always-On Sandbox** or local **CSR1000v VM**)
 
 ### 1. Clone the Repository
 ```bash
-git clone [https://github.com/redJoshh/IT26210-Final-Project-GRP4.git](https://github.com/redJoshh/IT26210-Final-Project-GRP4.git)
+git clone https://github.com/redJoshh/IT26210-Final-Project-GRP4.git
 cd IT26210-Final-Project-GRP4
 git checkout dev
 ```
@@ -120,17 +121,48 @@ pip install -r requirements.txt
 
 *(Verify installation with `python -c "import ncclient, requests, lxml; print('Ready!')"`. )*
 
-### 4. Configure Environment Variables (Recommended)
-Do not hardcode credentials in Python files. Set them in your terminal session before running live tests:
+### 4. Configure Environment Variables (Required)
+`src/main.py` reads all connection details and secrets from these six environment variables and exits with a clear message if any is missing. Never hardcode credentials in Python files. Set them in your terminal session before a live run:
 
 **Windows (PowerShell):**
 ```powershell
-$env:ROUTER_HOST="devnetsandboxiosxec9k.cisco.com"
-$env:ROUTER_USER="your_sandbox_username"
-$env:ROUTER_PASS="your_sandbox_password"
+$env:NETCONF_HOST="devnetsandboxiosxec9k.cisco.com"
+$env:NETCONF_PORT="830"
+$env:NETCONF_USER="your_sandbox_username"
+$env:NETCONF_PASS="your_sandbox_password"
 $env:WEBEX_TOKEN="your_webex_bot_token"
 $env:WEBEX_ROOM_ID="your_webex_room_id"
 ```
+
+**macOS / Linux:**
+```bash
+export NETCONF_HOST="devnetsandboxiosxec9k.cisco.com"
+export NETCONF_PORT="830"
+export NETCONF_USER="your_sandbox_username"
+export NETCONF_PASS="your_sandbox_password"
+export WEBEX_TOKEN="your_webex_bot_token"
+export WEBEX_ROOM_ID="your_webex_room_id"
+```
+
+---
+
+## Running the Tool
+
+```bash
+python src/main.py              # Demo: Change 3 has an invalid netmask, so rollback runs
+python src/main.py --no-fault   # All 3 changes are applied (no rollback)
+```
+
+**What happens:** connect over NETCONF → save the `<running-config>` backup to `backups/` → apply Changes 1–3 in order. If a change fails, the remaining changes are skipped, `rollback()` runs, and a Webex alert is sent with the device, the failed change, the raw RPC error and the rollback status. The NETCONF session is always closed at the end.
+
+| Exit code | Meaning |
+| :--- | :--- |
+| `0` | All 3 changes applied |
+| `1` | A change failed and the rollback completed without error |
+| `2` | A change failed and the rollback also failed |
+| `3` | Failed before any change (missing env vars, connection or backup) — no alert is sent |
+
+A failed Webex alert is logged but never changes the exit code.
 
 ---
 
@@ -138,7 +170,14 @@ $env:WEBEX_ROOM_ID="your_webex_room_id"
 
 ### Run Unit Tests Locally
 ```bash
-python -m unittest discover -s tests
+python -m unittest discover -s tests -v
+```
+The 22 tests use `unittest.mock` in place of the router and Webex, so they need no device, no credentials and no network.
+
+### Lint (same check as Jenkins)
+```bash
+pip install flake8
+flake8 --max-line-length=100 src tests
 ```
 
 ### Verify Port 830 Reachability (Cisco Sandbox)
@@ -149,4 +188,10 @@ Test-NetConnection -ComputerName devnetsandboxiosxec9k.cisco.com -Port 830
 
 ### CI/CD Pipelines
 * **GitHub Actions (`.github/workflows/ci.yml`):** Automatically installs dependencies and runs `unittest` on every Pull Request targeting `dev` or `main`.
-* **Jenkins (`Jenkinsfile`):** Declarative pipeline configured for Jenkins SCM execution covering environment setup, automated testing, and validation stages.
+* **Jenkins (`Jenkinsfile`):** Declarative pipeline triggered by a GitHub push webhook (`githubPush()`). Stages: **Checkout → Setup venv → Lint (flake8) → Unit Tests → Status Reporting**. Lint and test output is saved to `reports/` and archived with every build. Runs on Linux (`sh`) or Windows (`bat`) agents.
+
+### Jenkins Setup (summary)
+1. Install Jenkins LTS with **Java 21** and the suggested plugins (includes Git, Pipeline and GitHub).
+2. Make Python 3.12 available to Jenkins. On Windows, add a global environment variable `PATH+PYTHON` = `C:\Program Files\Python312` (Manage Jenkins → System).
+3. Create a **Pipeline** job: *Pipeline script from SCM* → Git → this repository's URL → Script Path `Jenkinsfile`, and tick **GitHub hook trigger for GITScm polling**.
+4. Expose Jenkins to GitHub (e.g. `cloudflared tunnel --url http://localhost:8080`), set the Jenkins URL to the public address, and add a repository webhook to `https://<public-address>/github-webhook/` (content type `application/json`, push events).

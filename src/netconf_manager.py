@@ -4,7 +4,12 @@ import time
 import socket
 import xml.dom.minidom
 from ncclient import manager
-from ncclient.operations.rpc import RPCError
+
+# IANA interface type for loopbacks, shared by Change 1 and Change 3.
+LOOPBACK_TYPE_XML = (
+    '<type xmlns:ianaift="urn:ietf:params:xml:ns:yang:iana-if-type">'
+    "ianaift:softwareLoopback</type>"
+)
 
 
 class NetconfManager:
@@ -69,7 +74,7 @@ class NetconfManager:
         with open(self.backup_file, "w", encoding="utf-8") as f:
             f.write(pretty_xml)
 
-   # 2. Capture targeted IETF interfaces baseline for safe, fast rollback
+        # 2. Capture targeted IETF interfaces baseline for safe, fast rollback
         iface_filter = (
             "subtree",
             '<interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces"/>',
@@ -84,13 +89,13 @@ class NetconfManager:
         Returns the 3 proposed NETCONF XML configuration payloads.
         Set simulate_failure=True to inject an invalid IPv4 mask on Change 3 for the live demo.
         """
-        change_1_loopback = """
+        change_1_loopback = f"""
         <config>
             <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces">
                 <interface>
                     <name>Loopback101</name>
                     <description>DEVASC Change 1 - Initial Provisioning</description>
-                    <type xmlns:ianaift="urn:ietf:params:xml:ns:yang:iana-if-type">ianaift:softwareLoopback</type>
+                    {LOOPBACK_TYPE_XML}
                     <enabled>true</enabled>
                     <ipv4 xmlns="urn:ietf:params:xml:ns:yang:ietf-ip">
                         <address>
@@ -122,7 +127,7 @@ class NetconfManager:
                 <interface>
                     <name>Loopback102</name>
                     <description>DEVASC Change 3 - Secondary Loopback</description>
-                    <type xmlns:ianaift="urn:ietf:params:xml:ns:yang:iana-if-type">ianaift:softwareLoopback</type>
+                    {LOOPBACK_TYPE_XML}
                     <enabled>true</enabled>
                     <ipv4 xmlns="urn:ietf:params:xml:ns:yang:ietf-ip">
                         <address>
