@@ -1,0 +1,6 @@
+.env
+backups/*.xml
+__pycache__/
+venv/ 
+reports/
+__pycache__/
