@@ -212,6 +212,6 @@ _(If `TcpTestSucceeded` is `False`, wait 1–2 minutes for the shared Always-On 
 3. Create a **Pipeline** job: _Pipeline script from SCM_ → Git → this repository's URL → Script Path `Jenkinsfile`, and tick **GitHub hook trigger for GITScm polling**.
 4. Expose Jenkins to GitHub (e.g. `cloudflared tunnel --url http://localhost:8080`), set the Jenkins URL to the public address, and add a repository webhook to `https://<public-address>/github-webhook/` (content type `application/json`, push events).
 
-## Architectural Diagram for Automated Network Change Rollback Tool
+## Architectural Diagram for Automated Network Change Rollback Tool for 4ITE
 
 [![Architecture diagram of redjoshh/it26210-final-project-grp4](https://gitdiagram.com/redjoshh/it26210-final-project-grp4/diagram.png)](https://gitdiagram.com/redjoshh/it26210-final-project-grp4?utm_source=readme&utm_medium=picture)
